@@ -110,7 +110,8 @@ def compose():
         r=c['box']; v=values.get(c['repo'],c['star'].replace('☆ ','').strip())
         els.append((r['x'],r['y'],r['w'],r['h']+2,f'<text x="{r["x"]+r["w"]}" y="{r["y"]+10}" text-anchor="end" font-size="10" fill="#d5b9ef">☆ {html.escape(v)}</text>'))
         r=c['card']; els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0V{r["h"]}" stroke="#c084fc" opacity=".23"><animateTransform attributeName="transform" type="translate" from="0 0" to="{r["w"]} 0" dur="7s" begin="{-i*.4}s" repeatCount="indefinite"/></path></svg>'))
-    r=d['hero']; els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0H{r["w"]}" stroke="#c084fc" opacity=".2"><animateTransform attributeName="transform" type="translate" from="0 0" to="0 {r["h"]}" dur="6s" repeatCount="indefinite"/></path></svg>'))
+    anim=(ASSETS/'hero-anim.svg').read_text(encoding='utf-8').split('\n',1)[1].strip()  # radar, links, pulses, cursor (from the V7 mockup)
+    els.append((0,0,W,d['hero']['y']+d['hero']['h'],anim))
     try:  # re-crop the static background when Pillow is available (locally); the Action reuses committed crops
         from PIL import Image
         bgimg=Image.open(ASSETS/'console-background.png'); sc=bgimg.width/W
