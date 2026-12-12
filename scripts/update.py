@@ -137,12 +137,12 @@ def compose():
     for ri,(y0,y1,cells) in enumerate(tiles(d)):
         line=[]
         for ci,(x0,x1,href,label) in enumerate(cells):
-            name=f'r{ri:02}-c{ci}'; w,h=x1-x0,y1-y0; png=TD/f'{name}.png'
-            if bgimg: bgimg.crop((round(x0*sc),round(y0*sc),round(x1*sc),round(y1*sc))).save(png)
+            name=f'r{ri:02}-c{ci}'; w,h=x1-x0,y1-y0; png=TD/f'{name}.webp'
+            if bgimg: bgimg.crop((round(x0*sc),round(y0*sc),round(x1*sc),round(y1*sc))).convert('RGB').save(png,'WEBP',lossless=True,quality=100,method=6)  # lossless: identical to PNG, about half the weight
             bg=base64.b64encode(png.read_bytes()).decode()
-            svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w} {h}" font-family="monospace"><image x="{x0}" y="{y0}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/png;base64,{bg}"/>']
+            svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w} {h}" font-family="monospace"><image x="{x0}" y="{y0}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/webp;base64,{bg}"/>']
             svg+=[s for ex,ey,ew,eh,s in els if ex<x1 and ex+ew>x0 and ey<y1 and ey+eh>y0]
-            (TD/f'{name}.svg').write_text(''.join(svg)+'</svg>',encoding='utf-8'); keep|={f'{name}.svg',f'{name}.png'}
+            (TD/f'{name}.svg').write_text(''.join(svg)+'</svg>',encoding='utf-8'); keep|={f'{name}.svg',f'{name}.webp'}
             pct=f'{int(w/W*1e6)/1e4:g}%'  # floored so a row never exceeds 100 % and wraps
             img=f'<img src="assets/tiles/{name}.svg" width="{pct}" align="top" alt="{html.escape(label or "Violet Mesh")}">'
             line.append(f'<a href="{html.escape(href)}">{img}</a>' if href else img)
