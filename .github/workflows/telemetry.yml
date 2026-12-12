@@ -1,0 +1,35 @@
+name: Violet Mesh telemetry
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/telemetry.yml'
+      - 'scripts/update.py'
+      - 'data/watchlist.json'
+permissions:
+  contents: write
+concurrency:
+  group: violet-mesh-telemetry
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh public GitHub telemetry
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_READ_TOKEN || github.token }}
+          PROFILE_USER: ${{ github.repository_owner }}
+        run: python3 scripts/update.py
+      - name: Commit generated assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh Violet Mesh telemetry"
+            git push
+          fi
