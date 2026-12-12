@@ -72,6 +72,52 @@ def telemetry():
     if not all(d in byday for d in dates): raise RuntimeError('Incomplete calendar returned; existing SVGs retained')
     generate([byday[d] for d in dates],start,end)
 
+ACTIVITY_TYPES=[('COMMITS','Commit'),('PULL REQUESTS','PullRequest'),('ISSUES','Issue'),('CODE REVIEW','PullRequestReview')]
+
+def activity_svg(counts, repos, others, start, end):
+    """Activity overview as S-meters (style B), 700x230 like the spectrum panel."""
+    def t(x,y,v,a='start',s=10,c='#b8a3ce',ls=0):
+        return f'<text x="{x}" y="{y}" fill="{c}" font-family="monospace" font-size="{s}" text-anchor="{a}" letter-spacing="{ls}">{html.escape(str(v))}</text>'
+    total=sum(counts)
+    b='<rect width="700" height="230" fill="#0b0912"/><path d="M10 28V10H28M672 10h18v18M10 202v18h18M672 220h18v-18" stroke="#7750a3" fill="none"/>'
+    b+=t(18,23,'RX / ACTIVITY OVERVIEW')+t(681,23,f'{start} — {end}','end')
+    for i,((label,_),v) in enumerate(zip(ACTIVITY_TYPES,counts)):
+        y=62+i*36; pct=round(v*100/total) if total else 0; lit=round(pct/100*36)
+        b+=t(30,y+4,label,'start',9,'#8f7aa8',1.5)
+        for j in range(36):
+            c=PALETTE[1] if j<12 else PALETTE[2] if j<24 else PALETTE[3]
+            if j<lit:
+                peak=j==lit-1
+                b+=(f'<rect x="{150+j*8}" y="{y-6}" width="5" height="12" fill="{PALETTE[4] if peak else c}">'
+                    f'<animate attributeName="opacity" values="1;.45;1" dur="2.4s" begin="{j*.06-2.4:.2f}s" repeatCount="indefinite"/></rect>')
+            else: b+=f'<rect x="{150+j*8}" y="{y-6}" width="5" height="12" fill="#21152d"/>'
+        b+=t(452,y+4,v,'end',10,'#e2d0f5')+t(462,y+4,f'{pct}%','start',10,'#c18aff')
+    b+='<path d="M500 46v150" stroke="#3a2752"/>'+t(518,62,'CHANNELS','start',9,'#8f7aa8',1.5)
+    for i,(name,n) in enumerate(repos[:3]):
+        y=84+i*22; name=name if len(name)<=22 else name[:21]+'…'
+        b+=f'<path d="M518 {y-4}h6" stroke="{PALETTE[3]}" stroke-width="2"/>'+t(548,y,n,'end',10,'#c18aff')+t(558,y,name,'start',10,'#e2d0f5')
+    if not repos: b+=t(518,84,'AWAITING TELEMETRY','start',10,'#7a6890')
+    else: b+=t(518,84+3*22,f'+ {others} OTHER REPOSITOR{"Y" if others==1 else "IES"}','start',9,'#7a6890')
+    b+=t(681,214,f'{total} CONTRIBUTIONS','end',9,'#7a6890')
+    (ASSETS/'activity-body.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 230">'+b+'</svg>',encoding='utf-8')
+
+def activity():
+    today=dt.datetime.now(dt.timezone.utc).date()
+    end=today-dt.timedelta(days=today.weekday()+1); start=end-dt.timedelta(days=195)  # same window as the spectrum
+    by=''.join(f'{k[0].lower()+k[1:]}ContributionsByRepository(maxRepositories:25){{repository{{name}} contributions{{totalCount}}}} ' for _,k in ACTIVITY_TYPES)
+    q=('query($login:String!,$from:DateTime!,$to:DateTime!){user(login:$login){contributionsCollection(from:$from,to:$to){'
+       'totalCommitContributions totalPullRequestContributions totalIssueContributions totalPullRequestReviewContributions '+by+'}}}')
+    r=request('https://api.github.com/graphql',{'query':q,'variables':{'login':USER,'from':start.isoformat()+'T00:00:00Z','to':end.isoformat()+'T23:59:59Z'}})
+    if r.get('errors'): raise RuntimeError(str(r['errors']))
+    c=r['data']['user']['contributionsCollection']
+    counts=[c['total'+k+'Contributions'] for _,k in ACTIVITY_TYPES]
+    per={}
+    for _,k in ACTIVITY_TYPES:
+        for item in c[k[0].lower()+k[1:]+'ContributionsByRepository']:
+            name=item['repository']['name']; per[name]=per.get(name,0)+item['contributions']['totalCount']
+    repos=sorted(per.items(),key=lambda kv:(-kv[1],kv[0].lower()))
+    activity_svg(counts,repos,max(0,len(repos)-3),start,end)
+
 def stars():
     layout=json.loads((ROOT/'data/unified-layout.json').read_text())
     cache=ROOT/'data'/'stars-cache.json'
@@ -133,6 +179,9 @@ def compose():
     values=json.loads(cache.read_text()) if cache.exists() else {}
     W,H=d['w'],d['h']; TD=ASSETS/'tiles'; TD.mkdir(exist_ok=True)
     els=[]  # (x,y,w,h,svg) overlays, in console coordinates
+    if 'activity' in d and (ASSETS/'activity-body.svg').exists():
+        r=d['activity']; body=(ASSETS/'activity-body.svg').read_text(encoding='utf-8').split('>',1)[1].rsplit('</svg>',1)[0]
+        els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 230">{body}</svg>'))
     r=d['spectrum']; body=(ASSETS/'spectrum-body.svg').read_text().split('>',1)[1].rsplit('</svg>',1)[0]
     els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 258">{body}</svg>'))
     for i,c in enumerate(d['cards']):
@@ -167,4 +216,6 @@ if __name__=='__main__':
     stars()
     try: telemetry()
     except Exception as exc: print(f'::warning::Contribution synchronization failed; retained previous SVGs: {exc}')
+    try: activity()
+    except Exception as exc: print(f'::warning::Activity overview synchronization failed; retained previous panel: {exc}')
     compose()
