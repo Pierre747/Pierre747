@@ -184,6 +184,10 @@ def compose():
         els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 230">{body}</svg>'))
     r=d['spectrum']; body=(ASSETS/'spectrum-body.svg').read_text().split('>',1)[1].rsplit('</svg>',1)[0]
     els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 258">{body}</svg>'))
+    snap=d.get('snapshot')
+    if snap:  # date of this refresh, written live instead of baked into the background
+        today=dt.datetime.now(dt.timezone.utc).date().isoformat()
+        els.append((snap['x'],snap['y']-9,200,12,f'<text x="{snap["x"]}" y="{snap["y"]}" font-size="8.5" fill="#9d8ab0">\u2606 GITHUB STARS \u00b7 SNAPSHOT {today}</text>'))
     for i,c in enumerate(d['cards']):
         r=c['box']; v=values.get(c['repo'],c['star'].replace('☆ ','').strip())
         els.append((r['x'],r['y'],r['w'],r['h']+2,f'<text x="{r["x"]+r["w"]}" y="{r["y"]+10}" text-anchor="end" font-size="10" fill="#d5b9ef">☆ {html.escape(v)}</text>'))
