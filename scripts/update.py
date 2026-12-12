@@ -165,6 +165,44 @@ def channel_icon(kind, x, y, size=23):
             '<path d="M10 18h4" stroke="#f6e8ff" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.33;.38;.7;1" dur="6s" repeatCount="indefinite"/></path>')
     return o+'</svg>'
 
+def radio_rack(y):
+    """Thin RX-747 audio rack (oscilloscope style) under the network modules; the whole row links to the radio page."""
+    def t(x,yy,v,a='start',sz=9,c='#b8a3ce',ls=0,w='normal'):
+        return f'<text x="{x}" y="{yy}" fill="{c}" font-family="monospace" font-size="{sz}" text-anchor="{a}" letter-spacing="{ls}" font-weight="{w}">{html.escape(str(v))}</text>'
+    o=f'<svg x="0" y="{y}" width="905" height="70" viewBox="0 0 905 70">'
+    o+='<rect x="18.5" y="8.5" width="868" height="53" fill="#0e0a16" stroke="#4e326c"/><path d="M18 16V8h8M879 8h8v8M18 54v8h8M879 62h8v-8" stroke="#b777ff" fill="none"/>'
+    o+=t(34,24,'RX-747 // AUDIO MODULE','start',7,'#8f7aa8',1.5)+t(34,39,'SYNTHWAVE RADIO EU','start',11,'#eddaff',.5,'bold')+t(34,51,'STREAM · 24/7 · LIVE','start',7,'#9d8ab0',1)
+    # oscilloscope window: two glowing traces scrolling at different speeds
+    o+=('<defs><clipPath id="rkS"><rect x="231" y="14" width="300" height="42"/></clipPath><linearGradient id="rkG" x1="0" x2="1">'
+        '<stop offset="0" stop-color="#c084fc" stop-opacity="0"/><stop offset=".2" stop-color="#c084fc"/><stop offset=".8" stop-color="#e879f9"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></linearGradient></defs>')
+    o+='<rect x="230" y="13" width="302" height="44" rx="2" fill="#0f0918" stroke="#3a2752"/>'
+    o+=''.join(f'<path d="M{x} 14V56" stroke="#1f1430"/>' for x in range(256,532,25))+''.join(f'<path d="M231 {yy}H531" stroke="#1f1430"/>' for yy in (24.5,35,45.5))
+    def wave(amp,per,ph,n=900):
+        return 'M'+' L'.join(f'{231+i} {35+amp*math.sin((i+ph)/per*2*math.pi)*(.6+.4*math.sin(i/97)):.1f}' for i in range(0,n,2))
+    w1=wave(11,58,0)
+    o+=(f'<g clip-path="url(#rkS)"><g><path d="{w1}" fill="none" stroke="url(#rkG)" stroke-width="3" opacity=".25"/><path d="{w1}" fill="none" stroke="url(#rkG)" stroke-width="1.3"/>'
+        '<animateTransform attributeName="transform" type="translate" values="0 0;-290 0" dur="3s" repeatCount="indefinite"/></g>'
+        f'<g><path d="{wave(5,23,7)}" fill="none" stroke="#f0d6ff" stroke-width=".8" opacity=".45"/><animateTransform attributeName="transform" type="translate" values="0 0;-276 0" dur="2.2s" repeatCount="indefinite"/></g></g>')
+    o+=t(236,22,'CH1 · AUDIO','start',6,'#6f5d86',1)
+    # volume knob with 0-10 graduations
+    cx,cy,r=600,33,14
+    for i in range(11):
+        a=math.radians(-225+i*27)
+        o+=f'<path d="M{cx+math.cos(a)*(r+4):.1f} {cy+math.sin(a)*(r+4):.1f}L{cx+math.cos(a)*(r+7):.1f} {cy+math.sin(a)*(r+7):.1f}" stroke="{"#c18aff" if i<=7 else "#4e326c"}"/>'
+    o+=(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#1a1027" stroke="#6b4a92"/><circle cx="{cx}" cy="{cy}" r="{r-3}" fill="none" stroke="#2b1c3d" stroke-width="3" stroke-dasharray="1.2 1.6"/>'
+        f'<circle cx="{cx}" cy="{cy}" r="{r-6}" fill="#22152f"/><path d="M{cx} {cy-r+3}V{cy-r+10}" stroke="#f0d6ff" stroke-width="2" stroke-linecap="round" transform="rotate(30 {cx} {cy})"/>')
+    o+=t(cx,cy+r+9,'VOL','middle',6.5,'#8f7aa8',1)
+    # military toggle with guard
+    cx=680
+    o+=(f'<path d="M{cx-11} {cy+9}V{cy-12}a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3V{cy+9}" fill="none" stroke="#6b4a92" stroke-width="1.6"/>'
+        f'<circle cx="{cx}" cy="{cy+5}" r="6" fill="#1a1027" stroke="#6b4a92"/><path d="M{cx} {cy+5}L{cx+4} {cy-9}" stroke="#d9c6ee" stroke-width="2.6" stroke-linecap="round"/><circle cx="{cx+4.3}" cy="{cy-10}" r="2.6" fill="#efe3fb"/>')
+    o+=t(cx+16,cy-6,'ON','start',6.5,'#c18aff',1)+t(cx+16,cy+11,'OFF','start',6.5,'#5d4a74',1)
+    # live LED
+    o+=('<circle cx="752" cy="30" r="5" fill="#c084fc" opacity=".25"><animate attributeName="opacity" values=".1;.35;.1" dur="1.8s" repeatCount="indefinite"/></circle>'
+        '<circle cx="752" cy="30" r="2.6" fill="#f0d6ff"/>')+t(752,42,'LIVE','middle',6.5,'#8f7aa8',1)
+    o+=t(870,38,'TUNE IN ↗','end',8,'#c18aff',1.5)
+    return o+'</svg>'
+
 def tiles(d):
     """Cut the console into rows of tiles; each clickable region gets its own tile."""
     W,H=d['w'],d['h']; split=d['column_split']; rows=[]
@@ -174,6 +212,8 @@ def tiles(d):
         a,b=re.search(r'(\d{4}-\d\d-\d\d) — (\d{4}-\d\d-\d\d)',body).groups()
         n=re.search(r'(\d+) CONTRIBUTIONS',body).group(1)
         rows.append((sp['y0'],sp['y1'],[(0,W,f"https://github.com/{sp['login']}?tab=overview&from={a}&to={b}",f'{n} contributions du {a} au {b}')]))
+    rk=d.get('radio')
+    if rk: rows.append((rk['row0'],rk['row1'],[(0,W,rk['href'],'RX-747 // Synthwave Radio EU — écouter')]))
     m=d['modules']; rows.append((m['y0'],m['y1'],[(c['x0'],c['x1'],c['href'],c['label']) for c in m['cells']]))
     groups={}
     for c in d['cards']: groups.setdefault(round(c['card']['y'],3),[]).append(c)
@@ -204,6 +244,7 @@ def compose():
     r=d['spectrum']; body=(ASSETS/'spectrum-body.svg').read_text().split('>',1)[1].rsplit('</svg>',1)[0]
     els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 258">{body}</svg>'))
     for ic in d.get('channel_icons',[]): els.append((ic['x'],ic['y'],23,23,channel_icon(ic['kind'],ic['x'],ic['y'])))
+    if d.get('radio'): els.append((0,d['radio']['y'],W,70,radio_rack(d['radio']['y'])))
     snap=d.get('snapshot')
     if snap:  # date of this refresh, written live instead of baked into the background
         today=dt.datetime.now(dt.timezone.utc).date().isoformat()
