@@ -1,5 +1,6 @@
 """Generate public GitHub contribution telemetry and refresh curated stars."""
 import datetime as dt
+import hashlib
 import html
 import json
 import math
@@ -228,7 +229,8 @@ def compose():
             svg+=[s for ex,ey,ew,eh,s in els if ex<x1 and ex+ew>x0 and ey<y1 and ey+eh>y0]
             (TD/f'{name}.svg').write_text(''.join(svg)+'</svg>',encoding='utf-8'); keep|={f'{name}.svg',f'{name}.webp'}
             pct=f'{int(w/W*1e6)/1e4:g}%'  # floored so a row never exceeds 100 % and wraps
-            img=f'<img src="assets/tiles/{name}.svg" width="{pct}" align="top" alt="{html.escape(label or "Violet Mesh")}">'
+            ver=hashlib.sha1((TD/f'{name}.svg').read_bytes()).hexdigest()[:8]  # changes with the tile, so browsers and GitHub's cache fetch the new one
+            img=f'<img src="https://raw.githubusercontent.com/{USER}/{USER}/main/assets/tiles/{name}.svg?v={ver}" width="{pct}" align="top" alt="{html.escape(label or "Violet Mesh")}">'
             line.append(f'<a href="{html.escape(href)}">{img}</a>' if href else img)
         readme.append(''.join(line)+'<br>')
     readme.append('</div>')
