@@ -200,6 +200,13 @@ def radio_rack(y):
     o+=t(cx+16,cy-6,'ON','start',6.5,'#5d4a74',1)+t(cx+16,cy+11,'OFF','start',6.5,'#c18aff',1)
     # live LED
     o+='<circle cx="752" cy="30" r="2.8" fill="#2b1c3d" stroke="#4e326c" stroke-width=".8"/>'+t(752,42,'LIVE','middle',6.5,'#5d4a74',1)  # LED off
+    # SMA antenna jack and serial plate (fills the right-hand side of the rack)
+    jx,jy=800,31
+    o+='<polygon points="'+' '.join(f'{jx+11*math.cos(math.radians(a)):.1f},{jy+11*math.sin(math.radians(a)):.1f}' for a in range(0,360,60))+'" fill="#1a1027" stroke="#6b4a92" stroke-width="1.2"/>'
+    o+=f'<circle cx="{jx}" cy="{jy}" r="6.5" fill="#22152f" stroke="#8f6ab8"/><circle cx="{jx}" cy="{jy}" r="1.8" fill="#e8d2ff"/>'+t(jx,52,'ANT · 50Ω','middle',5.8,'#8f7aa8',1)
+    o+=('<rect x="824" y="18" width="52" height="30" rx="2" fill="#140d1f" stroke="#4e326c"/>'
+        +''.join(f'<circle cx="{x}" cy="{y}" r="1" fill="#4e326c"/>' for x in (828,872) for y in (22,44)))
+    o+=t(850,30,'S/N 747','middle',6,'#c18aff',1)+t(850,40,'0869-RX','middle',6,'#8f7aa8',1)
     return o+'</svg>'
 
 def tiles(d):
