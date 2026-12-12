@@ -183,7 +183,7 @@ def radio_rack(y):
     o+=(f'<g clip-path="url(#rkS)"><g><path d="{w1}" fill="none" stroke="url(#rkG)" stroke-width="3" opacity=".25"/><path d="{w1}" fill="none" stroke="url(#rkG)" stroke-width="1.3"/>'
         '<animateTransform attributeName="transform" type="translate" values="0 0;-290 0" dur="3s" repeatCount="indefinite"/></g>'
         f'<g><path d="{wave(5,23,7)}" fill="none" stroke="#f0d6ff" stroke-width=".8" opacity=".45"/><animateTransform attributeName="transform" type="translate" values="0 0;-276 0" dur="2.2s" repeatCount="indefinite"/></g></g>')
-    o+=t(236,22,'CH1 · AUDIO','start',6,'#6f5d86',1)
+    o+=t(236,22,'CH1 · AUDIO','start',6,'#6f5d86',1)+t(526,22,'STANDBY','end',6,'#6f5d86',1)
     # volume knob with 0-10 graduations
     cx,cy,r=600,33,14
     for i in range(11):
@@ -194,12 +194,12 @@ def radio_rack(y):
     o+=t(cx,cy+r+9,'VOL','middle',6.5,'#8f7aa8',1)
     # military toggle with guard
     cx=680
+    # shown OFF, like the radio page, which always opens silent
     o+=(f'<path d="M{cx-11} {cy+9}V{cy-12}a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3V{cy+9}" fill="none" stroke="#6b4a92" stroke-width="1.6"/>'
-        f'<circle cx="{cx}" cy="{cy+5}" r="6" fill="#1a1027" stroke="#6b4a92"/><path d="M{cx} {cy+5}L{cx+4} {cy-9}" stroke="#d9c6ee" stroke-width="2.6" stroke-linecap="round"/><circle cx="{cx+4.3}" cy="{cy-10}" r="2.6" fill="#efe3fb"/>')
-    o+=t(cx+16,cy-6,'ON','start',6.5,'#c18aff',1)+t(cx+16,cy+11,'OFF','start',6.5,'#5d4a74',1)
+        f'<circle cx="{cx}" cy="{cy-3}" r="6" fill="#1a1027" stroke="#6b4a92"/><path d="M{cx} {cy-3}L{cx+4} {cy+11}" stroke="#d9c6ee" stroke-width="2.6" stroke-linecap="round"/><circle cx="{cx+4.3}" cy="{cy+12}" r="2.6" fill="#efe3fb"/>')
+    o+=t(cx+16,cy-6,'ON','start',6.5,'#5d4a74',1)+t(cx+16,cy+11,'OFF','start',6.5,'#c18aff',1)
     # live LED
-    o+=('<circle cx="752" cy="30" r="5" fill="#c084fc" opacity=".25"><animate attributeName="opacity" values=".1;.35;.1" dur="1.8s" repeatCount="indefinite"/></circle>'
-        '<circle cx="752" cy="30" r="2.6" fill="#f0d6ff"/>')+t(752,42,'LIVE','middle',6.5,'#8f7aa8',1)
+    o+='<circle cx="752" cy="30" r="2.8" fill="#2b1c3d" stroke="#4e326c" stroke-width=".8"/>'+t(752,42,'LIVE','middle',6.5,'#5d4a74',1)  # LED off
     o+=t(870,38,'TUNE IN ↗','end',8,'#c18aff',1.5)
     return o+'</svg>'
 
