@@ -148,7 +148,7 @@ def sweep(i, r, delay):
 
 def channel_icon(kind, x, y, size=23):
     """Subtle animation layered over a static channel icon (24x24 icon grid)."""
-    o=f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke-linecap="round">'
+    o=f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 24 24" overflow="visible" fill="none" stroke-linecap="round">'  # visible: the glow may spill past the icon grid
     if kind=='antenna':  # arcs light up from the mast outwards, like an emission, then rest
         for i,d in enumerate(['M9 10a4 4 0 0 1 6 0','M5 7a9 9 0 0 1 14 0','M2 4a14 14 0 0 1 20 0']):
             k=f'0;{.05+i*.09:.2f};{.14+i*.09:.2f};{.38+i*.09:.2f};1'
