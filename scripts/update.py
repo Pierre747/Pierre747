@@ -166,7 +166,7 @@ def channel_icon(kind, x, y, size=23):
     return o+'</svg>'
 
 def radio_rack(y):
-    """Thin RX-747 audio rack (oscilloscope style) under the network modules; the whole row links to the radio page."""
+    """Thin RX-747 audio rack (oscilloscope style) under the network modules — purely decorative, no link."""
     def t(x,yy,v,a='start',sz=9,c='#b8a3ce',ls=0,w='normal'):
         return f'<text x="{x}" y="{yy}" fill="{c}" font-family="monospace" font-size="{sz}" text-anchor="{a}" letter-spacing="{ls}" font-weight="{w}">{html.escape(str(v))}</text>'
     o=f'<svg x="0" y="{y}" width="905" height="70" viewBox="0 0 905 70">'
@@ -200,7 +200,6 @@ def radio_rack(y):
     o+=t(cx+16,cy-6,'ON','start',6.5,'#5d4a74',1)+t(cx+16,cy+11,'OFF','start',6.5,'#c18aff',1)
     # live LED
     o+='<circle cx="752" cy="30" r="2.8" fill="#2b1c3d" stroke="#4e326c" stroke-width=".8"/>'+t(752,42,'LIVE','middle',6.5,'#5d4a74',1)  # LED off
-    o+=t(870,38,'TUNE IN ↗','end',8,'#c18aff',1.5)
     return o+'</svg>'
 
 def tiles(d):
@@ -212,8 +211,6 @@ def tiles(d):
         a,b=re.search(r'(\d{4}-\d\d-\d\d) — (\d{4}-\d\d-\d\d)',body).groups()
         n=re.search(r'(\d+) CONTRIBUTIONS',body).group(1)
         rows.append((sp['y0'],sp['y1'],[(0,W,f"https://github.com/{sp['login']}?tab=overview&from={a}&to={b}",f'{n} contributions du {a} au {b}')]))
-    rk=d.get('radio')
-    if rk: rows.append((rk['row0'],rk['row1'],[(0,W,rk['href'],'RX-747 // Synthwave Radio EU — écouter')]))
     m=d['modules']; rows.append((m['y0'],m['y1'],[(c['x0'],c['x1'],c['href'],c['label']) for c in m['cells']]))
     groups={}
     for c in d['cards']: groups.setdefault(round(c['card']['y'],3),[]).append(c)
