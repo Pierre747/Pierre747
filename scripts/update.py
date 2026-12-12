@@ -35,6 +35,8 @@ def write(name, title, total, start, end, body):
     base += text(24,268,start.isoformat())+text(780,268,end.isoformat(),10,'end')
     (ASSETS / f'{name}.svg').write_text(base+body+'</svg>', encoding='utf-8')
 
+MONTHS='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split()
+
 def generate(vals, start, end):
     if len(vals) != 196: raise ValueError('Expected 196 days')
     def t(x,y,v,anchor='start'):
@@ -48,7 +50,11 @@ def generate(vals, start, end):
         if v:
             c=PALETTE[1 if v==1 else 2 if v<=3 else 3 if v<=6 else 4]
             body+=f'<path d="M{x+8} {y-4}v{5+min(v,10)}" stroke="{c}" stroke-width="{2+min(v,10)/3}" stroke-linecap="round"/><path d="M{x+3} {y+3}h10" stroke="{c}" stroke-opacity=".4"/>'+echo(x+8,y+3,v,7,(x+8-42)/620*7)
-    for i in [0,7,14,21,27]: body+=t(47+i*22,214,f'W{i+1:02}','middle')
+    # month labels like GitHub's calendar: on the first week column of each month
+    mondays=[start+dt.timedelta(days=7*i) for i in range(28)]
+    cols=[i for i in range(28) if i==0 or mondays[i].month!=mondays[i-1].month]
+    if len(cols)>1 and cols[1]-cols[0]<3: cols=cols[1:]  # too close to the next label, as GitHub does
+    for i in cols: body+=t(47+i*22,214,MONTHS[mondays[i].month-1])
     body+='<path d="M42 34v168" stroke="#e6c3ff" stroke-opacity=".75" stroke-width="1.4"><animateTransform attributeName="transform" type="translate" from="0 0" to="620 0" dur="7s" repeatCount="indefinite"/></path>'
     body+=t(18,240,'LOW')+''.join(f'<path d="M{58+i*19} 236h14" stroke="{c}" stroke-width="4"/>' for i,c in enumerate(PALETTE))+t(155,240,'HIGH')+t(681,240,f'{sum(vals)} CONTRIBUTIONS / 196 DAYS','end')
     (ASSETS/'spectrum-body.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 258">'+body+'</svg>',encoding='utf-8')
@@ -97,6 +103,12 @@ def sweep(i, r, delay):
 def tiles(d):
     """Cut the console into rows of tiles; each clickable region gets its own tile."""
     W,H=d['w'],d['h']; split=d['column_split']; rows=[]
+    sp=d.get('spectrum_link')
+    if sp:
+        body=(ASSETS/'spectrum-body.svg').read_text(encoding='utf-8')
+        a,b=re.search(r'(\d{4}-\d\d-\d\d) — (\d{4}-\d\d-\d\d)',body).groups()
+        n=re.search(r'(\d+) CONTRIBUTIONS',body).group(1)
+        rows.append((sp['y0'],sp['y1'],[(0,W,f"https://github.com/{sp['login']}?tab=overview&from={a}&to={b}",f'{n} contributions du {a} au {b}')]))
     m=d['modules']; rows.append((m['y0'],m['y1'],[(c['x0'],c['x1'],c['href'],c['label']) for c in m['cells']]))
     groups={}
     for c in d['cards']: groups.setdefault(round(c['card']['y'],3),[]).append(c)
