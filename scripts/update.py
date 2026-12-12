@@ -146,6 +146,21 @@ def sweep(i, r, delay):
         f'<circle cx="15.5" cy="16.2" r="6" fill="#c084fc" opacity="0"><animate attributeName="opacity" values="0;0;.32;0;0" keyTimes="0;.08;.16;.3;1" {t} begin="{beg}"/></circle>'
         f'<circle cx="15.5" cy="16.2" r="3.4" fill="#e8c6ff" opacity="0"><animate attributeName="opacity" values="0;0;.55;0;0" keyTimes="0;.08;.16;.3;1" {t} begin="{beg}"/></circle></svg>')
 
+def channel_icon(kind, x, y, size=23):
+    """Subtle animation layered over a static channel icon (24x24 icon grid)."""
+    o=f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke-linecap="round">'
+    if kind=='antenna':  # arcs light up from the mast outwards, like an emission, then rest
+        for i,d in enumerate(['M9 10a4 4 0 0 1 6 0','M5 7a9 9 0 0 1 14 0','M2 4a14 14 0 0 1 20 0']):
+            k=f'0;{.05+i*.09:.2f};{.14+i*.09:.2f};{.38+i*.09:.2f};1'
+            o+=(f'<path d="{d}" stroke="#c084fc" stroke-width="5" opacity="0"><animate attributeName="opacity" values="0;0;.22;0;0" keyTimes="{k}" dur="5s" repeatCount="indefinite"/></path>'
+                f'<path d="{d}" stroke="#f6e8ff" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="{k}" dur="5s" repeatCount="indefinite"/></path>')
+    elif kind=='terminal':  # the prompt's cursor blinks slowly
+        o+='<path d="M13 16h5" stroke="#231435" stroke-width="2.6" opacity="0"><animate attributeName="opacity" values="0;.85" keyTimes="0;.5" calcMode="discrete" dur="1.6s" repeatCount="indefinite"/></path>'
+    elif kind=='phone':  # the screen glows now and then, like an incoming notification
+        o+=('<rect x="7.2" y="3.2" width="9.6" height="13.4" rx="1" fill="#c084fc" stroke="none" opacity="0"><animate attributeName="opacity" values="0;0;.26;0;0" keyTimes="0;.33;.38;.7;1" dur="6s" repeatCount="indefinite"/></rect>'
+            '<path d="M10 18h4" stroke="#f6e8ff" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.33;.38;.7;1" dur="6s" repeatCount="indefinite"/></path>')
+    return o+'</svg>'
+
 def tiles(d):
     """Cut the console into rows of tiles; each clickable region gets its own tile."""
     W,H=d['w'],d['h']; split=d['column_split']; rows=[]
@@ -184,6 +199,7 @@ def compose():
         els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 230">{body}</svg>'))
     r=d['spectrum']; body=(ASSETS/'spectrum-body.svg').read_text().split('>',1)[1].rsplit('</svg>',1)[0]
     els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 258">{body}</svg>'))
+    for ic in d.get('channel_icons',[]): els.append((ic['x'],ic['y'],23,23,channel_icon(ic['kind'],ic['x'],ic['y'])))
     snap=d.get('snapshot')
     if snap:  # date of this refresh, written live instead of baked into the background
         today=dt.datetime.now(dt.timezone.utc).date().isoformat()
