@@ -77,6 +77,23 @@ def stars():
         except Exception as exc: print(f'::warning::Retained previous stars for {item["repo"]}: {exc}')
     cache.write_text(json.dumps(values,indent=2))
 
+def sweep(i, r, delay):
+    """Watch-card highlight from the V7 mockup: a 105deg sheen crossing the card in 2.1 s every 7 s,
+    then the SIG dot lights up. Clipped to the card's cut corners."""
+    w,h=r['w'],r['h']; L=w*.9659+h*.2588; cx,cy=w/2,h/2; dx,dy=.9659*L/2,.2588*L/2
+    clip=f'0,0 {w-9:.2f},0 {w:.2f},9 {w:.2f},{h:.2f} 9,{h:.2f} 0,{h-9:.2f}'
+    beg=f'{delay:.2f}s'; t='dur="7s" repeatCount="indefinite"'
+    return (f'<svg x="{r["x"]}" y="{r["y"]}" width="{w}" height="{h}" overflow="hidden">'
+        f'<defs><clipPath id="wc{i}"><polygon points="{clip}"/></clipPath>'
+        f'<linearGradient id="wg{i}" gradientUnits="userSpaceOnUse" x1="{cx-dx:.2f}" y1="{cy-dy:.2f}" x2="{cx+dx:.2f}" y2="{cy+dy:.2f}">'
+        '<stop offset=".25" stop-color="#b777ff" stop-opacity="0"/><stop offset=".47" stop-color="#b777ff" stop-opacity=".082"/>'
+        '<stop offset=".5" stop-color="#ce9dff" stop-opacity=".208"/><stop offset=".7" stop-color="#ce9dff" stop-opacity="0"/></linearGradient></defs>'
+        f'<g clip-path="url(#wc{i})"><g transform="translate({-1.3*w:.2f} 0)">'
+        f'<animateTransform attributeName="transform" type="translate" values="{-1.3*w:.2f} 0;{1.3*w:.2f} 0;{1.3*w:.2f} 0" keyTimes="0;.3;1" {t} begin="{beg}"/>'
+        f'<rect width="{w}" height="{h}" fill="url(#wg{i})"/></g></g>'
+        f'<circle cx="15.5" cy="16.2" r="6" fill="#c084fc" opacity="0"><animate attributeName="opacity" values="0;0;.32;0;0" keyTimes="0;.08;.16;.3;1" {t} begin="{beg}"/></circle>'
+        f'<circle cx="15.5" cy="16.2" r="3.4" fill="#e8c6ff" opacity="0"><animate attributeName="opacity" values="0;0;.55;0;0" keyTimes="0;.08;.16;.3;1" {t} begin="{beg}"/></circle></svg>')
+
 def tiles(d):
     """Cut the console into rows of tiles; each clickable region gets its own tile."""
     W,H=d['w'],d['h']; split=d['column_split']; rows=[]
@@ -109,7 +126,7 @@ def compose():
     for i,c in enumerate(d['cards']):
         r=c['box']; v=values.get(c['repo'],c['star'].replace('☆ ','').strip())
         els.append((r['x'],r['y'],r['w'],r['h']+2,f'<text x="{r["x"]+r["w"]}" y="{r["y"]+10}" text-anchor="end" font-size="10" fill="#d5b9ef">☆ {html.escape(v)}</text>'))
-        r=c['card']; els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0V{r["h"]}" stroke="#c084fc" opacity=".23"><animateTransform attributeName="transform" type="translate" from="0 0" to="{r["w"]} 0" dur="7s" begin="{-i*.4}s" repeatCount="indefinite"/></path></svg>'))
+        r=c['card']; els.append((r['x'],r['y'],r['w'],r['h'],sweep(i,r,c.get('sweep_delay',-i*.4))))
     anim=(ASSETS/'hero-anim.svg').read_text(encoding='utf-8').split('\n',1)[1].strip()  # radar, links, pulses, cursor (from the V7 mockup)
     els.append((0,0,W,d['hero']['y']+d['hero']['h'],anim))
     try:  # re-crop the static background when Pillow is available (locally); the Action reuses committed crops
