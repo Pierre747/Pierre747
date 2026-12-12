@@ -150,6 +150,9 @@ def channel_icon(kind, x, y, size=23):
     """Subtle animation layered over a static channel icon (24x24 icon grid)."""
     o=f'<svg x="{x}" y="{y}" width="{size}" height="{size}" viewBox="0 0 24 24" overflow="visible" fill="none" stroke-linecap="round">'  # visible: the glow may spill past the icon grid
     if kind=='antenna':  # arcs light up from the mast outwards, like an emission, then rest
+        # the background's static icon was clipped flat at the top of its 24x24 grid: restore the outer arc's crown
+        o+=('<defs><clipPath id="antTop"><rect x="0" y="-4" width="24" height="4.9"/></clipPath></defs>'
+            '<path d="M2 4a14 14 0 0 1 20 0" stroke="#ce9aff" stroke-width="2" clip-path="url(#antTop)"/>')
         for i,d in enumerate(['M9 10a4 4 0 0 1 6 0','M5 7a9 9 0 0 1 14 0','M2 4a14 14 0 0 1 20 0']):
             k=f'0;{.05+i*.09:.2f};{.14+i*.09:.2f};{.38+i*.09:.2f};1'
             o+=(f'<path d="{d}" stroke="#c084fc" stroke-width="5" opacity="0"><animate attributeName="opacity" values="0;0;.22;0;0" keyTimes="{k}" dur="5s" repeatCount="indefinite"/></path>'
