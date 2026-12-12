@@ -171,7 +171,7 @@ def radio_rack(y):
         return f'<text x="{x}" y="{yy}" fill="{c}" font-family="monospace" font-size="{sz}" text-anchor="{a}" letter-spacing="{ls}" font-weight="{w}">{html.escape(str(v))}</text>'
     o=f'<svg x="0" y="{y}" width="905" height="70" viewBox="0 0 905 70">'
     o+='<rect x="18.5" y="8.5" width="868" height="53" fill="#0e0a16" stroke="#4e326c"/><path d="M18 16V8h8M879 8h8v8M18 54v8h8M879 62h8v-8" stroke="#b777ff" fill="none"/>'
-    o+=t(34,24,'RX-747 // AUDIO MODULE','start',7,'#8f7aa8',1.5)+t(34,39,'SYNTHWAVE RADIO EU','start',11,'#eddaff',.5,'bold')+t(34,51,'STREAM · 24/7 · LIVE','start',7,'#9d8ab0',1)
+    o+=t(34,24,'RX-747 // AUDIO MODULE','start',7,'#8f7aa8',1.5)+t(34,39,'MESH FM 869','start',11,'#eddaff',1,'bold')+t(34,51,'869.618 MHZ · BW 62.5 · SF8 · CR 4/8','start',6.5,'#9d8ab0',.4)  # fake station: the MeshCore radio settings
     # oscilloscope window: two glowing traces scrolling at different speeds
     o+=('<defs><clipPath id="rkS"><rect x="231" y="14" width="300" height="42"/></clipPath><linearGradient id="rkG" x1="0" x2="1">'
         '<stop offset="0" stop-color="#c084fc" stop-opacity="0"/><stop offset=".2" stop-color="#c084fc"/><stop offset=".8" stop-color="#e879f9"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></linearGradient></defs>')
