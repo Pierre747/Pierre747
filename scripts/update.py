@@ -77,20 +77,61 @@ def stars():
         except Exception as exc: print(f'::warning::Retained previous stars for {item["repo"]}: {exc}')
     cache.write_text(json.dumps(values,indent=2))
 
+def tiles(d):
+    """Cut the console into rows of tiles; each clickable region gets its own tile."""
+    W,H=d['w'],d['h']; split=d['column_split']; rows=[]
+    m=d['modules']; rows.append((m['y0'],m['y1'],[(c['x0'],c['x1'],c['href'],c['label']) for c in m['cells']]))
+    groups={}
+    for c in d['cards']: groups.setdefault(round(c['card']['y'],3),[]).append(c)
+    for y,cs in sorted(groups.items()):
+        h=cs[0]['card']['h']; cs=sorted(cs,key=lambda c:c['card']['x'])
+        cells=[]
+        for i,c in enumerate(cs):
+            x0=0 if i==0 else split; x1=split if i==0 and len(cs)>1 else W
+            cells.append((x0,x1,'https://github.com/'+c['repo'],c['name'].replace(' ↗','')))
+        rows.append((round(y-4),round(y+h+4),cells))
+    rows.sort(); out=[]; y=0
+    for y0,y1,cells in rows:
+        if y0>y: out.append((y,y0,[(0,W,None,'')]))
+        out.append((y0,y1,cells)); y=y1
+    if y<H: out.append((y,H,[(0,W,None,'')]))
+    return out
+
 def compose():
-    import base64
+    import base64, io
     d=json.loads((ROOT/'data/unified-layout.json').read_text())
     cache=ROOT/'data'/'stars-cache.json'
     values=json.loads(cache.read_text()) if cache.exists() else {}
-    w,h=d['w'],d['h']; bg=base64.b64encode((ASSETS/'console-background.png').read_bytes()).decode()
-    out=[f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="monospace"><image width="{w}" height="{h}" href="data:image/png;base64,{bg}"/>']
+    W,H=d['w'],d['h']; TD=ASSETS/'tiles'; TD.mkdir(exist_ok=True)
+    els=[]  # (x,y,w,h,svg) overlays, in console coordinates
     r=d['spectrum']; body=(ASSETS/'spectrum-body.svg').read_text().split('>',1)[1].rsplit('</svg>',1)[0]
-    out.append(f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 258">{body}</svg>')
+    els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" viewBox="0 0 700 258">{body}</svg>'))
     for i,c in enumerate(d['cards']):
-        r=c['box']; v=values.get(c['repo'],c['star'].replace('☆ ','').strip()); out.append(f'<text x="{r["x"]+r["w"]}" y="{r["y"]+10}" text-anchor="end" font-size="10" fill="#d5b9ef">☆ {html.escape(v)}</text>')
-        r=c['card']; out.append(f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0V{r["h"]}" stroke="#c084fc" opacity=".23"><animateTransform attributeName="transform" type="translate" from="0 0" to="{r["w"]} 0" dur="7s" begin="{-i*.4}s" repeatCount="indefinite"/></path></svg>')
-    r=d['hero']; out.append(f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0H{r["w"]}" stroke="#c084fc" opacity=".2"><animateTransform attributeName="transform" type="translate" from="0 0" to="0 {r["h"]}" dur="6s" repeatCount="indefinite"/></path></svg>')
-    (ASSETS/'console.svg').write_text(''.join(out)+'</svg>',encoding='utf-8')
+        r=c['box']; v=values.get(c['repo'],c['star'].replace('☆ ','').strip())
+        els.append((r['x'],r['y'],r['w'],r['h']+2,f'<text x="{r["x"]+r["w"]}" y="{r["y"]+10}" text-anchor="end" font-size="10" fill="#d5b9ef">☆ {html.escape(v)}</text>'))
+        r=c['card']; els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0V{r["h"]}" stroke="#c084fc" opacity=".23"><animateTransform attributeName="transform" type="translate" from="0 0" to="{r["w"]} 0" dur="7s" begin="{-i*.4}s" repeatCount="indefinite"/></path></svg>'))
+    r=d['hero']; els.append((r['x'],r['y'],r['w'],r['h'],f'<svg x="{r["x"]}" y="{r["y"]}" width="{r["w"]}" height="{r["h"]}" overflow="hidden"><path d="M0 0H{r["w"]}" stroke="#c084fc" opacity=".2"><animateTransform attributeName="transform" type="translate" from="0 0" to="0 {r["h"]}" dur="6s" repeatCount="indefinite"/></path></svg>'))
+    try:  # re-crop the static background when Pillow is available (locally); the Action reuses committed crops
+        from PIL import Image
+        bgimg=Image.open(ASSETS/'console-background.png'); sc=bgimg.width/W
+    except ImportError: bgimg=None
+    readme=['<div align="center">']; old={f.name for f in TD.glob('*')}; keep=set()
+    for ri,(y0,y1,cells) in enumerate(tiles(d)):
+        line=[]
+        for ci,(x0,x1,href,label) in enumerate(cells):
+            name=f'r{ri:02}-c{ci}'; w,h=x1-x0,y1-y0; png=TD/f'{name}.png'
+            if bgimg: bgimg.crop((round(x0*sc),round(y0*sc),round(x1*sc),round(y1*sc))).save(png)
+            bg=base64.b64encode(png.read_bytes()).decode()
+            svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w} {h}" font-family="monospace"><image x="{x0}" y="{y0}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/png;base64,{bg}"/>']
+            svg+=[s for ex,ey,ew,eh,s in els if ex<x1 and ex+ew>x0 and ey<y1 and ey+eh>y0]
+            (TD/f'{name}.svg').write_text(''.join(svg)+'</svg>',encoding='utf-8'); keep|={f'{name}.svg',f'{name}.png'}
+            pct=f'{int(w/W*1e6)/1e4:g}%'  # floored so a row never exceeds 100 % and wraps
+            img=f'<img src="assets/tiles/{name}.svg" width="{pct}" align="top" alt="{html.escape(label or "Violet Mesh")}">'
+            line.append(f'<a href="{html.escape(href)}">{img}</a>' if href else img)
+        readme.append(''.join(line)+'<br>')
+    readme.append('</div>')
+    for f in old-keep: (TD/f).unlink()
+    (ROOT/'README.md').write_text('\n'.join(readme)+'\n',encoding='utf-8')
 
 if __name__=='__main__':
     stars()
